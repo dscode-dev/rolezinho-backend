@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EventUpdatedPayload",
+  "type": "object",
+  "required": ["event_id", "actor_id", "changes"],
+  "properties": {
+    "event_id":  { "type": "string", "format": "uuid" },
+    "actor_id":  { "type": "string", "format": "uuid" },
+    "changes":   {
+      "type": "object",
+      "description": "Map de campos alterados → novo valor."
+    }
+  }
+}

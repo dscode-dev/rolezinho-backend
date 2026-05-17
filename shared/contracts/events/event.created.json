@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EventCreatedPayload",
+  "type": "object",
+  "required": ["event_id", "creator_id", "title", "starts_at", "latitude", "longitude", "visibility", "status"],
+  "properties": {
+    "event_id":   { "type": "string", "format": "uuid" },
+    "creator_id": { "type": "string", "format": "uuid" },
+    "title":      { "type": "string" },
+    "starts_at":  { "type": "string", "format": "date-time" },
+    "ends_at":    { "type": ["string", "null"], "format": "date-time" },
+    "latitude":   { "type": "number" },
+    "longitude":  { "type": "number" },
+    "visibility": { "type": "string", "enum": ["public", "private", "secret"] },
+    "status":     { "type": "string", "enum": ["draft", "scheduled", "live", "ended", "cancelled"] },
+    "category_id":{ "type": ["string", "null"], "format": "uuid" }
+  }
+}

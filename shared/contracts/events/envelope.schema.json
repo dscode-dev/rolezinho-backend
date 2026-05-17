@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rolezin.app/contracts/events/envelope.schema.json",
+  "title": "EventEnvelope",
+  "type": "object",
+  "required": ["event_id", "event_type", "occurred_at", "producer", "version", "payload"],
+  "additionalProperties": false,
+  "properties": {
+    "event_id":    { "type": "string", "format": "uuid" },
+    "event_type":  { "type": "string", "pattern": "^[a-z]+(\\.[a-z_]+)+$" },
+    "occurred_at": { "type": "string", "format": "date-time" },
+    "producer":    { "type": "string", "enum": ["rolezin-edge", "rolezin-core"] },
+    "version":     { "type": "integer", "minimum": 1 },
+    "trace_id":    { "type": "string" },
+    "payload":     { "type": "object" }
+  }
+}

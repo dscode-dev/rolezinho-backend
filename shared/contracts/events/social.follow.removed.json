@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SocialFollowRemovedPayload",
+  "type": "object",
+  "required": ["follower_id", "following_id"],
+  "properties": {
+    "follower_id":  { "type": "string", "format": "uuid" },
+    "following_id": { "type": "string", "format": "uuid" }
+  }
+}

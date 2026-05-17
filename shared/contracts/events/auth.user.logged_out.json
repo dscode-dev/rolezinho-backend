@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AuthUserLoggedOutPayload",
+  "type": "object",
+  "required": ["user_id", "session_id"],
+  "properties": {
+    "user_id":    { "type": "string", "format": "uuid" },
+    "session_id": { "type": "string", "format": "uuid" },
+    "reason":     { "type": "string", "enum": ["explicit", "revoked", "expired"] }
+  }
+}

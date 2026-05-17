@@ -1,0 +1,21 @@
+.env
+.env.local
+.env.*.local
+*.log
+node_modules
+dist
+build
+coverage
+.tmp
+.cache
+
+# Go
+services/rolezin-core/bin
+services/rolezin-core/vendor
+services/rolezin-core/tmp
+
+# IDE
+.vscode
+.idea
+*.iml
+.DS_Store

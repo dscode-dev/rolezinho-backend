@@ -1,0 +1,105 @@
+name: rolezin
+
+# Stack local pra dev: postgres + redis + rabbitmq + edge + core.
+# Em produção, banco / fila / cache rodam gerenciados (RDS / ElastiCache /
+# CloudAMQP) e cada serviço sobe num orquestrador (k8s / ECS / Fly).
+#
+# Healthchecks são essenciais: edge e core só sobem quando o postgres
+# está aceitando conexões e o rabbit/redis estão prontos.
+
+services:
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: rolezin-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-rolezin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rolezin}
+      POSTGRES_DB: ${POSTGRES_DB:-rolezin}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/00-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-rolezin} -d ${POSTGRES_DB:-rolezin}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: rolezin-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: rolezin-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-rolezin}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-rolezin}
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_MGMT_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  rolezin-edge:
+    build:
+      context: ./apps/rolezin-edge
+      dockerfile: Dockerfile
+      target: dev
+    container_name: rolezin-edge
+    env_file: ./apps/rolezin-edge/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    ports:
+      - "${EDGE_PORT:-3000}:3000"
+    volumes:
+      - ./apps/rolezin-edge:/app
+      - /app/node_modules
+    command: ["npm", "run", "start:dev"]
+
+  rolezin-core:
+    build:
+      context: ./services/rolezin-core
+      dockerfile: Dockerfile
+      target: dev
+    container_name: rolezin-core
+    env_file: ./services/rolezin-core/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    ports:
+      - "${CORE_HTTP_PORT:-8080}:8080"
+    volumes:
+      - ./services/rolezin-core:/app
+
+volumes:
+  postgres-data:
+  redis-data:
+  rabbitmq-data:

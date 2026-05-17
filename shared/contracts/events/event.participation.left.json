@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EventParticipationLeftPayload",
+  "type": "object",
+  "required": ["event_id", "user_id"],
+  "properties": {
+    "event_id": { "type": "string", "format": "uuid" },
+    "user_id":  { "type": "string", "format": "uuid" },
+    "reason":   { "type": "string", "enum": ["self", "banned", "removed"] }
+  }
+}

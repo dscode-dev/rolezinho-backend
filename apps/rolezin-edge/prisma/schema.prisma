@@ -1,0 +1,124 @@
+// Prisma é cliente-only pro Edge: usado pra ler/escrever tabelas que o
+// Edge possui (users, auth_*, otp_codes, categories, audit_logs).
+//
+// As **migrations vivem no Core** (services/rolezin-core/migrations) e
+// são a fonte da verdade do schema. Aqui apenas declaramos o modelo pra
+// o Prisma Client gerar tipos. NÃO usamos `prisma migrate` em produção.
+//
+// Para alinhar o Prisma com o schema real, rodamos:
+//   npx prisma db pull
+// que introspecta o banco e atualiza este arquivo.
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  pending_verification
+  active
+  suspended
+  deleted
+
+  @@map("user_status")
+}
+
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  handle       String     @unique @db.Citext
+  name         String
+  avatarUrl    String?    @map("avatar_url")
+  bio          String?
+  phone        String?    @unique @db.VarChar(20)
+  email        String?    @unique @db.Citext
+  birthDate    DateTime?  @map("birth_date") @db.Date
+  status       String     @default("pending_verification")
+  passwordHash String?    @map("password_hash")
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt    DateTime   @default(now()) @map("updated_at") @db.Timestamptz()
+
+  devices      UserDevice[]
+  sessions     AuthSession[]
+
+  @@map("users")
+}
+
+model UserDevice {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  deviceId    String   @map("device_id")
+  deviceName  String?  @map("device_name")
+  deviceOs    String?  @map("device_os")
+  lastSeenAt  DateTime @default(now()) @map("last_seen_at") @db.Timestamptz()
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions    AuthSession[]
+
+  @@unique([userId, deviceId])
+  @@map("user_devices")
+}
+
+model AuthSession {
+  id                  String    @id @default(uuid()) @db.Uuid
+  userId              String    @map("user_id") @db.Uuid
+  deviceId            String    @map("device_id") @db.Uuid
+  refreshTokenHash    String    @unique @map("refresh_token_hash")
+  refreshTokenVersion Int       @default(1) @map("refresh_token_version")
+  ipAddress           String?   @map("ip_address") @db.Inet
+  userAgent           String?   @map("user_agent")
+  expiresAt           DateTime  @map("expires_at") @db.Timestamptz()
+  revokedAt           DateTime? @map("revoked_at") @db.Timestamptz()
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt           DateTime  @default(now()) @map("updated_at") @db.Timestamptz()
+
+  user                User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  device              UserDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@map("auth_sessions")
+}
+
+model OtpCode {
+  id          String    @id @default(uuid()) @db.Uuid
+  phone       String    @db.VarChar(20)
+  codeHash    String    @map("code_hash")
+  purpose     String
+  attempts    Int       @default(0)
+  consumedAt  DateTime? @map("consumed_at") @db.Timestamptz()
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz()
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+
+  @@map("otp_codes")
+}
+
+model Category {
+  id        String   @id @default(uuid()) @db.Uuid
+  slug      String   @unique
+  name      String
+  icon      String?
+  color     String?
+  position  Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  @@map("categories")
+}
+
+model AuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  actorId     String?  @map("actor_id") @db.Uuid
+  action      String
+  entityType  String   @map("entity_type")
+  entityId    String?  @map("entity_id") @db.Uuid
+  ipAddress   String?  @map("ip_address") @db.Inet
+  userAgent   String?  @map("user_agent")
+  metadata    Json     @default("{}")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  @@map("audit_logs")
+}
